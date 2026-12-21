@@ -1,0 +1,69 @@
+# Ma trận Thực nghiệm Chuẩn — Đề tài 3D Object Detection (Môn 6 Tín chỉ HCMUT)
+# Tối ưu cho Google One / Google AI Pro (5 TB Drive + ~200 Colab Compute Units)
+
+project:
+  name: "hcmut-3d-object-detection-nuscenes"
+  dataset: "nuScenes v1.0-trainval (28,130 train / 6,019 val) & v1.0-mini"
+  drive_root: "/content/drive/MyDrive/HCMUT_3DDet"
+  colab_ssd_root: "/content/data/nuscenes"
+
+storage_packs:
+  mini:
+    archive: "raw_tgz/v1.0-mini.tgz"
+    approx_size_gb: 4.0
+    purpose: "Tuần 1 EDA, kiểm thử phép chiếu Toán học 3D-2D & Video Demo nhanh"
+  lidar_full:
+    archive: "fast_packs/nuscenes_lidar_full.tar"
+    approx_size_gb: 85.0
+    compression: "none" # Uncompressed .tar để bung ra SSD /content/ trong ~3 phút
+    includes: ["v1.0-trainval", "maps", "samples/LIDAR_TOP", "sweeps/LIDAR_TOP"]
+  multimodal_keyframes:
+    archive: "fast_packs/nuscenes_multimodal_keyframes.tar"
+    approx_size_gb: 75.0
+    compression: "none"
+    includes:
+      - "v1.0-trainval"
+      - "maps"
+      - "samples/LIDAR_TOP"
+      - "samples/CAM_FRONT"
+      - "samples/CAM_FRONT_LEFT"
+      - "samples/CAM_FRONT_RIGHT"
+      - "samples/CAM_BACK"
+      - "samples/CAM_BACK_LEFT"
+      - "samples/CAM_BACK_RIGHT"
+
+models:
+  baseline_1_pointpillars:
+    framework: "mmdet3d"
+    config_name: "pointpillars_hv_fpn_sbn-all_8xb4-2x_nus-3d"
+    modality: "LiDAR (10 sweeps)"
+    recommended_gpu: "Colab L4 (24GB VRAM)"
+    amp_fp16: true
+    epochs: 20
+    estimated_ccu: 25
+
+  baseline_2_centerpoint:
+    framework: "mmdet3d"
+    config_name: "centerpoint_pillar02_second_secfpn_head-circlenms_8xb4-cyclic-20e_nus-3d"
+    modality: "LiDAR (10 sweeps)"
+    recommended_gpu: "Colab A100 (40GB) hoặc L4 (24GB)"
+    amp_fp16: true
+    epochs: 20
+    estimated_ccu: 50
+
+  extension_3_multimodal_bev:
+    framework: "mmdet3d"
+    config_name: "bevfusion_lidar-cam_voxel0075_second_secfpn_8xb4-cyclic-20e_nus-3d"
+    modality: "6 Cameras RGB + LiDAR BEV Fusion"
+    recommended_gpu: "Colab A100 (40GB)"
+    amp_fp16: true
+    epochs: 6 # Fine-tune fusion từ pretrained LiDAR + Camera stream
+    estimated_ccu: 65
+
+ablations:
+  - id: "ablation_1_temporal_sweeps"
+    description: "So sánh 1 LiDAR sweep vs. 10 LiDAR sweeps (bù Ego-motion) lên sai số vận tốc mAVE và NDS"
+  - id: "ablation_2_pillar_resolution"
+    description: "So sánh kích thước lưới Pillar 0.20m vs. 0.32m (Trade-off FPS/VRAM và AP của vật thể nhỏ)"
+  - id: "ablation_3_weather_lighting"
+    description: "Đánh giá phân tách trên tập Validation theo điều kiện: Ban ngày (Day) vs. Ban đêm (Night) vs. Trời mưa (Rain)"

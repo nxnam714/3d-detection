@@ -1,0 +1,27 @@
+# Data & Archives
+data/
+*.tgz
+*.tar
+*.tar.gz
+*.zip
+*.pcd.bin
+*.pkl
+
+# Training Outputs & Checkpoints
+work_dirs/
+checkpoints/
+outputs/
+*.pth
+*.pt
+*.ckpt
+events.out.tfevents.*
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
